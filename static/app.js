@@ -1,0 +1,12 @@
+const fileInput=document.getElementById('file'),drop=document.getElementById('drop'),chip=document.getElementById('fileChip'),run=document.getElementById('run');
+const progress=document.getElementById('progress'),result=document.getElementById('result'),errorBox=document.getElementById('error'),download=document.getElementById('download'),formats=document.getElementById('formats');
+let mode='image',scale=2,chosen=null;
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');mode=b.dataset.mode;fileInput.accept=mode==='image'?'image/png,image/jpeg,image/webp,image/bmp':'video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo';formats.textContent=mode==='image'?'PNG, JPG, WEBP · Supported image formats':'MP4, MOV, MKV, WEBM, AVI · Best with short clips';resetResult();}));
+document.querySelectorAll('.scale').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.scale').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');scale=Number(b.dataset.scale)}));
+fileInput.addEventListener('change',()=>selectFile(fileInput.files[0]));
+function selectFile(f){if(!f)return;chosen=f;chip.hidden=false;chip.textContent='✓ '+f.name+' · '+(f.size/1024/1024).toFixed(2)+' MB';run.disabled=false;resetResult()}
+['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',ev=>selectFile(ev.dataTransfer.files[0]));
+function resetResult(){progress.hidden=true;result.hidden=true;errorBox.hidden=true}
+run.addEventListener('click',async()=>{if(!chosen)return;resetResult();progress.hidden=false;run.disabled=true;document.getElementById('status').textContent='AI is processing your '+mode+'…';let fd=new FormData();fd.append('file',chosen);fd.append('scale',String(scale));try{let r=await fetch(mode==='image'?'/api/enhance':'/api/enhance-video',{method:'POST',body:fd});let data=await r.json();if(!r.ok)throw new Error(data.detail||'Processing failed');download.href=data.download;download.download=data.filename;result.hidden=false;progress.hidden=true;}catch(e){progress.hidden=true;errorBox.textContent='Could not process file: '+e.message;errorBox.hidden=false;}finally{run.disabled=false;}});
